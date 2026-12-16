@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1217">
+<title>Школьный бар</title>
+<style>
+  :root {
+    --bg:#0f1217; --card:#171c24; --card-2:#1d2430; --stroke:#252e3a;
+    --text:#e6eaf0; --muted:#8b95a5; --blue:#5b9dff; --green:#6fd08c;
+    --orange:#ffb35c; --red:#ff6b6b; --radius:18px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    background:radial-gradient(1200px 800px at 50% -10%, #18202b 0%, var(--bg) 60%);
+    color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    padding:10px 12px 24px; user-select:none; overflow-x:hidden;
+  }
+  .hotbar {
+    position:sticky; top:8px; z-index:50; display:flex; align-items:center; gap:10px;
+    background:rgba(23,28,36,0.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--stroke); border-radius:999px; padding:8px 10px 8px 14px; margin-bottom:14px;
+  }
+  .hotbar .dot { width:10px; height:10px; border-radius:50%; background:var(--blue); box-shadow:0 0 12px var(--blue); flex:0 0 auto; }
+  .hotbar .today { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1 1 auto; }
+  .hotbar button {
+    border:1px solid var(--stroke); background:var(--card-2); color:var(--text);
+    border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer; transition:.18s ease;
+  }
+  .hotbar button:active { transform:scale(.97); }
+  .hero { background:linear-gradient(180deg,var(--card) 0%, #141920 100%); border:1px solid var(--stroke); border-radius:var(--radius); padding:16px 18px; margin-bottom:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  .hero .day { font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--blue); font-weight:700; margin-bottom:6px; }
+  .hero .now { font-size:20px; font-weight:700; }
+  .hero .sub { margin-top:4px; font-size:14px; color:var(--muted); }
+  .hero .green { color:var(--green); } .hero .orange { color:var(--orange); } .hero .red { color:var(--red); }
+  .hero .clock { font-size:12px; color:var(--muted); margin-top:8px; }
+  .list { display:flex; flex-direction:column; gap:8px; }
+  .item { display:flex; align-items:center; justify-content:space-between; background:var(--card); border:1px solid var(--stroke); border-radius:14px; padding:12px 14px; transition:.2s ease; animation:fadeIn .35s ease; }
+  .item.active { background:linear-gradient(180deg,#1c3558 0%,#162740 100%); border-color:#3b6fb8; box-shadow:0 0 0 1px rgba(91,157,255,.25), 0 8px 22px rgba(30,80,160,.25); }
+  .item .left { display:flex; align-items:center; gap:12px; min-width:0; }
+  .item .num { width:26px; height:26px; border-radius:8px; background:var(--card-2); color:var(--muted); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex:0 0 auto; }
+  .item.active .num { background:var(--blue); color:#0b1220; }
+  .item .subj { font-weight:600; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item .right { text-align:right; font-size:12px; color:var(--muted); white-space:nowrap; }
+  .item .cab { color:#7fb4ff; font-weight:700; font-size:13px; }
+  .item .tm { display:block; margin-top:2px; }
+  .item .left-time { display:block; margin-top:2px; color:var(--green); font-weight:600; }
+  .empty { text-align:center; padding:30px 10px; color:var(--muted); border:1px dashed var(--stroke); border-radius:var(--radius); }
+  .note-view { background:var(--card); border:1px solid var(--stroke); border-radius:var(--radius); padding:16px; }
+  .note-view .n-title { font-size:12px; color:var(--blue); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:8px; font-weight:700; }
+  .note-view .n-text { font-size:18px; white-space:pre-wrap; margin-bottom:12px; }
+  .note-view img { max-width:100%; border-radius:12px; border:1px solid var(--stroke); }
+  .panel-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:flex-end; justify-content:center; z-index:100; }
+  .panel-backdrop.open { display:flex; }
+  .panel { width:100%; max-width:520px; background:var(--card); border:1px solid var(--stroke); border-bottom:none; border-radius:22px 22px 0 0; padding:18px 16px 22px; animation:slideUp .28s ease; }
+  .panel h3 { font-size:16px; margin-bottom:12px; }
+  .panel textarea { width:100%; min-height:90px; resize:vertical; background:var(--card-2); color:var(--text); border:1px solid var(--stroke); border-radius:12px; padding:12px; font-size:15px; font-family:inherit; outline:none; }
+  .panel textarea:focus { border-color:var(--blue); }
+  .panel .row { display:flex; gap:10px; margin-top:12px; }
+  .panel .row button { flex:1; border-radius:12px; padding:12px; border:1px solid var(--stroke); background:var(--card-2); color:var(--text); font-size:14px; font-weight:600; cursor:pointer; }
+  .panel .row button.primary { background:var(--blue); color:#08111f; border-color:transparent; }
+  .panel .row button.danger { background:#3a1c1f; color:#ff9a9a; border-color:#5a2a2f; }
+  .file-row { display:flex; gap:10px; margin-top:10px; }
+  .file-row label { flex:1; text-align:center; padding:10px; border-radius:10px; border:1px solid var(--stroke); background:var(--card-2); cursor:pointer; font-size:13px; }
+  .file-row input[type=file] { display:none; }
+  .preview { margin-top:10px; display:none; }
+  .preview img { max-width:100%; border-radius:12px; border:1px solid var(--stroke); }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+  @keyframes slideUp { from{transform:translateY(30px); opacity:0;} to{transform:none; opacity:1;} }
+</style>
+</head>
+<body>
+
+<div class="hotbar">
+  <span class="dot"></span>
+  <span class="today" id="todayLabel">Загрузка...</span>
+  <button id="panelBtn" style="display:none" onclick="openPanel()">Панель</button>
+</div>
+
+<div class="hero" id="hero">
+  <div class="day" id="dayName">—</div>
+  <div class="now" id="nowLine">—</div>
+  <div class="sub" id="subLine">—</div>
+  <div class="clock" id="clockLine">—</div>
+</div>
+
+<div id="list" class="list"></div>
+
+<div class="panel-backdrop" id="panelBackdrop" onclick="if(event.target===this) closePanel()">
+  <div class="panel">
+    <h3>Панель управления</h3>
+    <textarea id="noteInput" placeholder="Напиши слово другу..."></textarea>
+    <div class="file-row">
+      <label for="photoInput">📷 Фото</label>
+      <input type="file" id="photoInput" accept="image/*" onchange="onFile('photo')">
+      <label for="gifInput">🎞 GIF</label>
+      <input type="file" id="gifInput" accept="image/gif" onchange="onFile('gif')">
+    </div>
+    <div class="preview" id="preview"><img id="previewImg"></div>
+    <div class="row">
+      <button class="primary" onclick="sendNote()">Отправить другу</button>
+      <button class="danger" onclick="clearNote()">Очистить</button>
+    </div>
+    <div class="row">
+      <button onclick="closePanel()">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ADMIN_PIN = "1234";
+const params = new URLSearchParams(location.search);
+const isAdmin = params.get("admin") === "1";
+let unlocked = false;
+let noteData = { text: "", image: "" };
+
+if (isAdmin) document.getElementById("panelBtn").style.display = "";
+
+/* ======= РАСПИСАНИЕ ======= */
+const DAYS = ["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
+const LESSONS = [
+  ["11:30","12:00"], ["12:15","12:45"], ["12:50","13:20"],
+  ["13:35","14:05"], ["14:10","14:40"], ["14:45","15:15"], ["15:20","15:50"]
+];
+const SUBJECTS = {
+  0:[["Физра","Зал"],["Укр мова","328"],["Зарубежная лит","228"],["География","227"],["Алгебра","225"],["Анг мова","303"],["Физика","223"]],
+  1:[["Мистецтво","309"],["Биология","128"],["Информатика","331"],["Громодянска освита","230"],["Химия","324"],["Геометрия","225"],["Физра","Зал"]],
+  2:[["Укр лит","329"],["Анг мова","303"],["Алгебра","225"],["Технологии","230"],["Здоровье","135"],["Укр мова","328"],["Биология","128"]],
+  3:[["История Украины","230"],["Всемирная история","230"],["Информатика","311"],["Геометрия","225"],["Анг мова","303"],["География","225"],["Физика","233"]],
+  4:[["Укр лит","329"],["Физра","Зал"],["Укр мова","328"],["Зарубежная лит","228"],["Алгебра","225"],["Анг мова","303"]]
+};
+
+function toMin(t){ const [h,m]=t.split(":").map(Number); return h*60+m; }
+
+function renderSchedule() {
+  const now = new Date();
+  let wd = now.getDay()-1; if (wd<0) wd=6;
+  const cur = now.getHours()*60 + now.getMinutes();
+
+  document.getElementById("todayLabel").textContent =
+    DAYS[wd] + " · " + now.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+  document.getElementById("dayName").textContent = DAYS[wd];
+  document.getElementById("clockLine").textContent =
+    now.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"}) +
+    " · " + now.toLocaleTimeString("ru-RU");
+
+  const subs = SUBJECTS[wd] || [];
+  const list = document.getElementById("list");
+  const nowLine = document.getElementById("nowLine");
+  const subLine = document.getElementById("subLine");
+
+  if (!subs.length) {
+    nowLine.textContent = "Выходной"; nowLine.className = "now red";
+    subLine.textContent = ""; list.innerHTML = `<div class="empty">Сегодня уроков нет.</div>`;
+    return;
+  }
+
+  let curItem=null, nextItem=null;
+  list.innerHTML = "";
+
+  for (let i=0; i<subs.length; i++) {
+    const [s,e] = LESSONS[i];
+    const [subj,cab] = subs[i];
+    const sm=toMin(s), em=toMin(e);
+    const active = sm <= cur && cur < em;
+    if (active) curItem = {s,e,subj,cab,left:em-cur};
+    else if (cur < sm && !nextItem) nextItem = {s,e,subj,cab,left:sm-cur};
+
+    const div = document.createElement("div");
+    div.className = "item" + (active ? " active" : "");
+    div.innerHTML = `
+      <div class="left"><div class="num">${i+1}</div><div class="subj">${subj}</div></div>
+      <div class="right">
+        <span class="cab">каб. ${cab}</span>
+        <span class="tm">${s}–${e}</span>
+        ${active ? `<span class="left-time">осталось ${em-cur} мин</span>` : ''}
+      </div>`;
+    list.appendChild(div);
+  }
+
+  if (curItem) {
+    nowLine.textContent = `${curItem.subj} · каб. ${curItem.cab}`;
+    nowLine.className = "now";
+    subLine.textContent = `до конца: ${curItem.left} мин (до ${curItem.e})`;
+    subLine.className = "sub green";
+  } else if (nextItem) {
+    nowLine.textContent = "Перемена";
+    nowLine.className = "now orange";
+    subLine.textContent = `След: ${nextItem.subj} · каб. ${nextItem.cab} через ${nextItem.left} мин (в ${nextItem.s})`;
+    subLine.className = "sub orange";
+  } else {
+    nowLine.textContent = "Уроки закончились";
+    nowLine.className = "now green";
+    subLine.textContent = "";
+  }
+}
+
+/* ======= СООБЩЕНИЕ С СЕРВЕРА ======= */
+let lastActive = false;
+
+async function checkMessage() {
+  try {
+    const r = await fetch("/api/message");
+    const m = await r.json();
+    if (m.active) {
+      lastActive = true;
+      showNoteOnScreen(m.text, m.image);
+      return;
+    }
+  } catch (e) { /* ignore */ }
+  if (lastActive) { lastActive = false; renderSchedule(); }
+  else { renderSchedule(); }
+}
+
+function showNoteOnScreen(text, image) {
+  document.getElementById("nowLine").textContent = "Сообщение другу";
+  document.getElementById("nowLine").className = "now";
+  document.getElementById("subLine").textContent = "";
+  document.getElementById("subLine").className = "sub";
+  document.getElementById("dayName").textContent = "Сообщение";
+  document.getElementById("clockLine").textContent = "";
+
+  const list = document.getElementById("list");
+  let html = `<div class="note-view"><div class="n-title">От друга</div>`;
+  if (text) html += `<div class="n-text">${text.replace(/</g,"&lt;")}</div>`;
+  if (image) html += `<img src="${image}">`;
+  html += `</div>`;
+  list.innerHTML = html;
+}
+
+/* ======= ПАНЕЛЬ (только админ) ======= */
+function openPanel() {
+  if (!isAdmin) return;
+  if (!unlocked) {
+    const pin = prompt("Введите PIN:");
+    if (pin !== ADMIN_PIN) { alert("Неверный PIN"); return; }
+    unlocked = true;
+  }
+  document.getElementById("panelBackdrop").classList.add("open");
+}
+function closePanel() { document.getElementById("panelBackdrop").classList.remove("open"); }
+
+function onFile(type) {
+  const input = type === 'photo' ? document.getElementById('photoInput') : document.getElementById('gifInput');
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    noteData.image = e.target.result;
+    document.getElementById('preview').style.display = 'block';
+    document.getElementById('previewImg').src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function sendNote() {
+  const text = document.getElementById("noteInput").value.trim();
+  if (!text && !noteData.image) { alert("Напиши текст или выбери фото/GIF"); return; }
+  const res = await fetch("/api/message", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({text, image: noteData.image})
+  });
+  if (res.ok) {
+    closePanel();
+    checkMessage();
+  } else {
+    alert("Ошибка отправки");
+  }
+}
+
+async function clearNote() {
+  await fetch("/api/message", { method: "DELETE" });
+  noteData = {text:"", image:""};
+  document.getElementById("noteInput").value = "";
+  document.getElementById("preview").style.display = "none";
+  document.getElementById("photoInput").value = "";
+  document.getElementById("gifInput").value = "";
+  closePanel();
+  checkMessage();
+}
+
+setInterval(() => { if (!lastActive) renderSchedule(); checkMessage(); }, 3000);
+renderSchedule();
+checkMessage();
+</script>
+</body>
+</html>
